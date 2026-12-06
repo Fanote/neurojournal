@@ -11,6 +11,11 @@
 
   const V = {};
 
+  let activeChartRedraw = null;
+  window.addEventListener("resize", () => {
+    if (activeChartRedraw) activeChartRedraw();
+  });
+
   function resolveRange(period, params) {
     const today = D.todayISO();
     if (period === "day") return { from: today, to: today };
@@ -312,7 +317,10 @@
         const canvas = el.querySelector("[data-chart]");
         const redraw = () => drawMonthlyChart(canvas, monthly);
         redraw();
-        window.addEventListener("resize", redraw, { once: true });
+        // один общий обработчик на всё приложение, без накопления слушателей
+        activeChartRedraw = () => {
+          if (canvas && canvas.isConnected) redraw();
+        };
 
         el.addEventListener("click", (event) => {
           const periodBtn = event.target.closest("[data-p]");

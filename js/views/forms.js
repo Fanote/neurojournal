@@ -11,6 +11,9 @@
 
   const F = {};
 
+  // какие карточки занятий уже открыты — защита от двойного открытия
+  const openCards = new Set();
+
   const child = (id) => store.getChild(id);
   const childName = (id) => store.childName(child(id));
 
@@ -57,6 +60,8 @@
   F.sessionCard = (id) => {
     const session = store.getSession(id);
     if (!session) return;
+    if (openCards.has(id)) return;
+    openCards.add(id);
     const meta = D.displayStatus(session);
     const person = child(session.childId);
     const sub = session.subscriptionId ? store.getSubscription(session.subscriptionId) : null;
@@ -182,7 +187,9 @@
       body,
       actions,
       size: "md",
+      onClose: () => openCards.delete(id),
     });
+    modal.panel.setAttribute("data-card", id);
 
     modal.body.querySelector('[data-act="edit"]').addEventListener("click", () => {
       modal.close();

@@ -92,9 +92,13 @@
       if (btn && action.onClick) btn.addEventListener("click", () => action.onClick());
     });
 
+    // Важно: mount получает СВЕЖИЙ узел .view-body, а не постоянный #view.
+    // Иначе обработчики кликов накапливались бы с каждым переходом,
+    // и одно нажатие открывало бы десяток одинаковых карточек.
+    const body = host.querySelector(".view-body");
     if (result.mount) {
       try {
-        result.mount(host);
+        result.mount(body || host);
       } catch (err) {
         console.error("mount error", err);
       }
