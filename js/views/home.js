@@ -94,7 +94,7 @@
         <div class="stat-grid">
           ${statCard("Занятий сегодня", todaySessions.length, todayPlanned.length ? `${todayPlanned.length} в плане` : "все отмечены")}
           ${statCard("Проведено всего", doneAll, `за месяц: ${monthDone}`)}
-          ${statCard("Осталось занятий", lessonsLeft, `в плане: ${remaining}`)}          ${statCard("Дети с абонементом", activeSubs, `всего детей: ${children.length}`)}
+          ${statCard("Осталось занятий", lessonsLeft, "по действующим абонементам")}          ${statCard("Дети с абонементом", activeSubs, `всего детей: ${children.length}`)}
         </div>
 
         <div class="stat-grid">

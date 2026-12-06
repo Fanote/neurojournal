@@ -427,7 +427,6 @@
               .join("")}
           </select>`,
         )}
-        ${existing ? `<div class="field"><span class="field__label">Окончание</span><div class="input" style="background:var(--surface-3)" data-f-end>${U.esc(existing.end)}</div></div>` : ""}
         <label class="field field--full">
           <span class="field__label">Комментарий</span>
           <textarea class="textarea" data-f-note placeholder="Тема занятия, наблюдения, договорённости">${U.esc(existing ? existing.note : preset.note || "")}</textarea>
@@ -737,6 +736,8 @@
       priceInput.dataset.touched = "1";
       syncPrice(true);
     });
+    // при редактировании сохраняем уже указанную стоимость
+    if (existing) priceInput.dataset.touched = "1";
     modal.body.querySelector("[data-s-child]").addEventListener("change", () => {
       priceInput.dataset.touched = "";
       syncPrice(false);

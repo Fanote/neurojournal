@@ -75,7 +75,7 @@
       <div class="toolbar">
         <div class="search">
           ${U.icon("search", 16)}
-          <input class="input" type="search" data-q value="${U.esc(q)}" placeholder="Поиск по имени ребёнка и комментарию" />
+          <input class="input" type="search" data-q value="${U.esc(q)}" placeholder="Поиск по имени и комментарию" />
         </div>
         <select class="select" data-child>
           <option value="">Все дети</option>
