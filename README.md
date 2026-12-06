@@ -4,7 +4,7 @@
 Статичное веб-приложение без сборщика и зависимостей — работает офлайн, данные хранятся
 только в браузере (localStorage) и никуда не отправляются.
 
-**Сайт:** https://fpupkin769-coder.github.io/neurojournal/
+**Сайт:** https://fanote.github.io/neurojournal/
 
 ## Возможности
 
