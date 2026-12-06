@@ -1,5 +1,6 @@
 /* НейроЖурнал — service worker: офлайн-работа и кеш оболочки */
-const CACHE_VERSION = "nj-v1.0.0";
+// При изменении файлов приложения увеличивайте версию — старый кеш удалится
+const CACHE_VERSION = "nj-v1.2.0";
 const SHELL = [
   "./",
   "./index.html",
@@ -62,19 +63,16 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Остальное: из кеша с обновлением в фоне
+  // Остальное: сначала сеть (чтобы обновления доходили сразу), при офлайне — кеш
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const network = fetch(request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const copy = response.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || network;
-    }),
+    fetch(request)
+      .then((response) => {
+        if (response && response.status === 200) {
+          const copy = response.clone();
+          caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(request)),
   );
 });
