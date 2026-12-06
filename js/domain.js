@@ -352,6 +352,33 @@
   /** Горизонт генерации: +3 месяца от сегодня или конец повтора. */
   D.horizon = (months) => D.addMonths(D.todayISO(), months || 3);
 
+  /* ── Свободные окна ────────────────────────── */
+
+  /**
+   * Свободные слоты дня по рабочей сетке.
+   * template: { times: ["08:00", ...], minutes: 40, workdays: [1..5] }
+   * Слот считается свободным, если с ним не пересекается ни одно занятие.
+   */
+  D.freeSlots = (iso, sessions, template) => {
+    const t = template || {};
+    const times = t.times || [];
+    const minutes = Number(t.minutes) || 40;
+    const workdays = t.workdays || [1, 2, 3, 4, 5];
+    if (!workdays.includes(D.isoWeekday(iso))) return [];
+
+    const busy = (sessions || [])
+      .filter((s) => s.date === iso)
+      .map((s) => [D.timeToMin(s.start), D.timeToMin(s.end)]);
+
+    return times
+      .filter((time) => {
+        const from = D.timeToMin(time);
+        const to = from + minutes;
+        return !busy.some(([bFrom, bTo]) => bFrom < to && from < bTo);
+      })
+      .map((time) => ({ start: time, end: D.sessionEnd(time, minutes) }));
+  };
+
   /* ── Деньги и статистика ───────────────────── */
 
   D.sum = (list, pick) => list.reduce((acc, item) => acc + (Number(pick ? pick(item) : item) || 0), 0);

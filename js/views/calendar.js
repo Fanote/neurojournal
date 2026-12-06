@@ -18,6 +18,31 @@
 
   const roundTo = (minutes, step) => Math.round(minutes / step) * step;
 
+  /* ── Свободные окна ────────────────────────── */
+
+  const workTemplate = () => {
+    const data = root.NJ.scheduleWeek || {};
+    return {
+      times: data.slotTimes || [],
+      minutes: data.lessonMinutes || 40,
+      workdays: [1, 2, 3, 4, 5],
+    };
+  };
+
+  const freeSlotsFor = (iso) => D.freeSlots(iso, store.sessionsForDay(iso), workTemplate());
+
+  function freeBlock(iso, slot, hourH) {
+    const top = ((D.timeToMin(slot.start) - startHour() * 60) / 60) * hourH;
+    const height = Math.max(22, (D.durationBetween(slot.start, slot.end) / 60) * hourH - 2);
+    return `<button type="button" class="session-block session-block--free"
+      style="top:${Math.round(top)}px;height:${Math.round(height)}px"
+      data-free-date="${iso}" data-free-start="${slot.start}"
+      title="Свободно · ${slot.start}–${slot.end}">
+      ${height > 22 ? `<span class="session-block__time">${U.esc(slot.start)}</span>` : ""}
+      ${height > 30 ? `<span class="session-block__name">Свободно</span>` : ""}
+    </button>`;
+  }
+
   /* ── Заголовок периода ─────────────────────── */
 
   function periodTitle(view, iso) {
@@ -81,7 +106,7 @@
 
   /* ── Сетка (день и неделя) ─────────────────── */
 
-  function gridHtml(days, hourH) {
+  function gridHtml(days, hourH, showFree) {
     const hours = endHour() - startHour();
     const multi = days.length > 1;
     const today = D.todayISO();
@@ -103,10 +128,12 @@
     const cols = days
       .map((iso) => {
         const sessions = store.sessionsForDay(iso);
+        const free = showFree ? freeSlotsFor(iso).map((slot) => freeBlock(iso, slot, hourH)).join("") : "";
         return `<div class="cal__col ${iso === today ? "is-today" : ""} ${multi ? "" : "is-clickable"}"
           data-col="${iso}" style="min-height:${hours * hourH}px">
           ${hourLines(hourH)}
           ${iso === today ? nowLine(hourH) : ""}
+          ${free}
           ${sessions.map((s) => sessionBlock(s, hourH)).join("")}
         </div>`;
       })
@@ -196,6 +223,27 @@
     </div>`;
   }
 
+  function freeListHtml(iso) {
+    const slots = freeSlotsFor(iso);
+    if (!slots.length) return "";
+    return `<div class="card" style="margin-top:12px">
+      <div class="card__head">
+        <span class="card__title">Свободные окна</span>
+        <span class="muted tiny">${slots.length} ${D.plural(slots.length, ["окно", "окна", "окон"])}</span>
+      </div>
+      <div class="row" style="gap:6px">
+        ${slots
+          .map(
+            (slot) =>
+              `<button type="button" class="chip chip--free" data-free-date="${iso}" data-free-start="${slot.start}" title="Записать на ${slot.start}">
+                ${U.esc(slot.start)}–${U.esc(slot.end)}
+              </button>`,
+          )
+          .join("")}
+      </div>
+    </div>`;
+  }
+
   /* ── Рендер ────────────────────────────────── */
 
   V.render = (ctx) => {
@@ -217,12 +265,24 @@
         <span class="row" style="gap:6px;font-size:11.5px;color:var(--muted)">
           <i style="width:9px;height:9px;border-radius:3px;background:var(--st-violet)"></i>Перенос
         </span>
+        <span class="row" style="gap:6px;font-size:11.5px;color:var(--muted)">
+          <i style="width:9px;height:9px;border-radius:3px;border:1px dashed var(--muted-2)"></i>Свободно
+        </span>
       </div>`;
 
+    const freeParam = params.get("free");
+    const showFree = freeParam === null ? true : freeParam !== "0";
+
     let content = "";
-    if (view === "month") content = monthHtml(iso);
-    else if (view === "day") content = gridHtml([iso], hourH) + agendaHtml(iso);
-    else content = gridHtml(D.weekDays(iso), hourH);
+    let extra = "";
+    if (view === "month") {
+      content = monthHtml(iso);
+    } else if (view === "day") {
+      content = gridHtml([iso], hourH, showFree);
+      extra = agendaHtml(iso) + (showFree ? freeListHtml(iso) : "");
+    } else {
+      content = gridHtml(D.weekDays(iso), hourH, showFree);
+    }
 
     const html = `
       <div class="cal-toolbar">
@@ -234,6 +294,9 @@
         <button type="button" class="btn btn--soft btn--sm" data-today>Сегодня</button>
         <input class="input" type="date" value="${iso}" data-jump style="width:auto;padding:7px 10px;font-size:13px" />
         <div class="cal-toolbar__spacer"></div>
+        <button type="button" class="btn btn--soft btn--sm ${showFree ? "is-on" : ""}" data-free-toggle title="Показывать свободные окна">
+          ${U.icon("clock", 15)}Окна
+        </button>
         <div class="segmented" data-view-switch>
           <button type="button" data-view="day" class="${view === "day" ? "is-active" : ""}">День</button>
           <button type="button" data-view="week" class="${view === "week" ? "is-active" : ""}">Неделя</button>
@@ -242,13 +305,15 @@
       </div>
       ${legend}
       <div class="cal">${content}</div>
+      ${extra}
       <div class="row" style="margin-top:14px;gap:8px">
         <button type="button" class="btn btn--primary" data-add>${U.icon("plus", 16)}Добавить занятие</button>
         <button type="button" class="btn btn--soft" data-series>${U.icon("repeat", 16)}Регулярное расписание</button>
       </div>`;
 
-    const go = (nextIso, nextView) => {
-      root.NJ.app.go(`calendar?date=${nextIso}&view=${nextView || view}`);
+    const go = (nextIso, nextView, free) => {
+      const freeFlag = free === undefined ? (showFree ? "1" : "0") : free;
+      root.NJ.app.go(`calendar?date=${nextIso}&view=${nextView || view}&free=${freeFlag}`);
     };
 
     return {
@@ -261,6 +326,18 @@
           const session = event.target.closest("[data-session]");
           if (session) {
             F.sessionCard(session.dataset.session);
+            return;
+          }
+
+          // Свободное окно: сразу предложить записать на это время
+          const freeSlot = event.target.closest("[data-free-start]");
+          if (freeSlot) {
+            F.sessionForm({ defaults: { date: freeSlot.dataset.freeDate, start: freeSlot.dataset.freeStart } });
+            return;
+          }
+
+          if (event.target.closest("[data-free-toggle]")) {
+            go(iso, view, showFree ? "0" : "1");
             return;
           }
 

@@ -39,7 +39,7 @@
         <div class="card">
           <div class="card__head">
             <span class="card__title">Расписание недели</span>
-            ${scheduleMeta ? `<a class="card__link" href="#/calendar?view=week&date=${scheduleMeta.startDate}">Открыть неделю →</a>` : ""}
+            ${scheduleMeta ? `<a class="card__link" href="#/calendar?view=week&date=${D.startOfWeek(D.todayISO())}">Открыть неделю →</a>` : ""}
           </div>
           ${
             scheduleMeta
@@ -54,7 +54,7 @@
                   как занятие проведено, отменено поздно или отмечено неявкой.
                 </p>
                 <div class="row" style="gap:8px;margin-top:12px">
-                  <a class="btn btn--soft btn--sm" href="#/calendar?view=week&date=${scheduleMeta.startDate}">${U.icon("calendar", 15)}Открыть рабочую неделю</a>
+                  <a class="btn btn--soft btn--sm" href="#/calendar?view=week&date=${D.startOfWeek(D.todayISO())}">${U.icon("calendar", 15)}Открыть рабочую неделю</a>
                   <a class="btn btn--ghost btn--sm" href="#/children">Все дети</a>
                 </div>`
               : `<p class="muted small" style="margin-bottom:10px">

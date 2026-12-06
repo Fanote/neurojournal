@@ -153,9 +153,11 @@
 
     // Первый запуск: заполняем реальное расписание специалиста
     let seeded = null;
-    if (root.NJ.seed && root.NJ.seed.needed()) {
+    let upgraded = null;
+    if (root.NJ.seed) {
       try {
-        seeded = root.NJ.seed.apply();
+        if (root.NJ.seed.needed()) seeded = root.NJ.seed.apply();
+        else upgraded = root.NJ.seed.upgrade();
       } catch (err) {
         console.error("Не удалось заполнить расписание", err);
       }
@@ -174,6 +176,8 @@
     if (seeded && seeded.childrenTotal) {
       const n = seeded.childrenTotal;
       U.toast(`Расписание загружено: ${n} ${D.plural(n, ["ребёнок", "ребёнка", "детей"])}, ${seeded.sessionsPerWeek} занятий в неделю`);
+    } else if (upgraded && upgraded.created) {
+      U.toast(`Расписание продлено с ${D.formatDateShort(upgraded.startDate)}: добавлено ${upgraded.created} ${D.plural(upgraded.created, ["занятие", "занятия", "занятий"])}`);
     }
   }
 

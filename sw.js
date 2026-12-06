@@ -1,6 +1,6 @@
 /* НейроЖурнал — service worker: офлайн-работа и кеш оболочки */
 // При изменении файлов приложения увеличивайте версию — старый кеш удалится
-const CACHE_VERSION = "nj-v1.3.1";
+const CACHE_VERSION = "nj-v1.4.0";
 const SHELL = [
   "./",
   "./index.html",

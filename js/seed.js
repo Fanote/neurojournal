@@ -11,6 +11,10 @@
 
   const S = {};
 
+  // Реальное расписание действует с первого понедельника ноября 2026
+  S.HISTORY_START = "2026-11-02";
+  S.VERSION = 2;
+
   /** Ближайший понедельник (сегодня, если сегодня понедельник). */
   function nextMonday(fromISO) {
     const iso = fromISO || D.todayISO();
@@ -46,7 +50,7 @@
       return { skipped: true, reason: "already-applied", meta: existingMeta };
     }
 
-    const startDate = opts.startDate || (existingMeta && existingMeta.startDate) || nextMonday(D.todayISO());
+    const startDate = opts.startDate || (existingMeta && existingMeta.startDate) || S.HISTORY_START;
 
     // Группируем по «ребёнок + время» — это станет одним регулярным занятием
     const groups = new Map();
@@ -108,9 +112,10 @@
     });
 
     const meta = {
-      version: 1,
+      version: S.VERSION,
       appliedAt: D.nowISO(),
       startDate,
+      historyStartDate: startDate,
       children: byChild.size,
       series: seriesCreated,
       sessionsPerWeek: data.totalSlots,
@@ -129,6 +134,52 @@
       sessionsPerWeek: data.totalSlots,
       meta,
     };
+  };
+
+  /**
+   * Доводит уже заполненную базу до актуальной версии:
+   * продлевает регулярные занятия назад, до первого понедельника ноября.
+   * Ничего не удаляет и не дублирует — только добирает недостающие даты.
+   */
+  S.upgrade = () => {
+    const meta = S.status();
+    if (!meta) return null;
+    if ((meta.version || 1) >= S.VERSION) return null;
+    if (store.listChildren({ includeArchived: true }).length === 0) return null;
+
+    let created = 0;
+    let seriesUpdated = 0;
+
+    store.listSeries().forEach((series) => {
+      if (!series.startDate || series.startDate <= S.HISTORY_START) return;
+      const res = store.saveSeries({
+        id: series.id,
+        childId: series.childId,
+        weekdays: series.weekdays,
+        startDate: S.HISTORY_START,
+        endDate: series.endDate || "",
+        start: series.start,
+        duration: series.duration,
+        note: series.note,
+      });
+      if (res) {
+        created += res.created;
+        seriesUpdated += 1;
+      }
+    });
+
+    store.updateMeta({
+      schedule: {
+        ...meta,
+        version: S.VERSION,
+        startDate: S.HISTORY_START,
+        historyStartDate: S.HISTORY_START,
+        upgradedAt: D.nowISO(),
+      },
+    });
+    store.snapshot("after-backfill");
+
+    return { created, seriesUpdated, startDate: S.HISTORY_START };
   };
 
   root.NJ.seed = S;

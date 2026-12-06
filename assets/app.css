@@ -804,6 +804,38 @@ a { color: var(--accent-deep); }
 .session-block--cancelled { opacity: 0.72; }
 .session-block--cancelled .session-block__name { text-decoration: line-through; text-decoration-color: rgba(0, 0, 0, 0.25); }
 
+/* Свободные окна — мягкие пунктирные блоки */
+.session-block--free {
+  background: transparent;
+  border: 1px dashed var(--line-strong);
+  color: var(--muted-2);
+  font-weight: 500;
+  z-index: 0;
+}
+.session-block--free .session-block__name { font-weight: 500; }
+.session-block--free:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  border-style: solid;
+  color: var(--accent-deep);
+  z-index: 1;
+}
+
+.chip--free {
+  cursor: pointer;
+  border: 1px dashed var(--line-strong);
+  background: transparent;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.chip--free:hover { border-style: solid; border-color: var(--accent); color: var(--accent-deep); background: var(--accent-soft); }
+
+.btn.is-on {
+  background: var(--accent-soft);
+  border-color: rgba(111, 116, 200, 0.35);
+  color: var(--accent-deep);
+}
+
 /* Месяц */
 .cal-month { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
 .cal-month__head {
