@@ -1,0 +1,9 @@
+# Служебные файлы
+.tools/
+node_modules/
+*.log
+
+# Системное
+.DS_Store
+Thumbs.db
+desktop.ini

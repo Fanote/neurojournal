@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Нейрожурнал — дневник состояния</title>
+  <meta name="description" content="Нейрожурнал — личный дневник состояния: настроение, энергия, фокус, сон, теги и заметки. Данные хранятся только в вашем браузере." />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#0e1116" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='%2367e8f9'/%3E%3Ccircle cx='50' cy='50' r='22' fill='%230e1116'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#entry-form">Перейти к форме записи</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <h1>Нейрожурнал</h1>
+        <p class="tagline">Дневник состояния: настроение, энергия, фокус и сон</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn ghost" id="theme-toggle" type="button" title="Сменить тему" aria-label="Сменить тему">
+        <span class="theme-icon" aria-hidden="true">◐</span>
+      </button>
+      <button class="btn ghost" id="export-btn" type="button" title="Скачать записи в JSON">Экспорт</button>
+      <label class="btn ghost" for="import-input" title="Загрузить записи из JSON">Импорт</label>
+      <input id="import-input" type="file" accept="application/json,.json" hidden />
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel entry-panel" aria-labelledby="entry-title">
+      <div class="panel-head">
+        <h2 id="entry-title">Новая запись</h2>
+        <span class="edit-badge" id="edit-badge" hidden>редактирование</span>
+      </div>
+
+      <form id="entry-form" class="entry-form" novalidate>
+        <div class="field">
+          <label for="f-date">Дата</label>
+          <input type="date" id="f-date" name="date" required />
+        </div>
+
+        <div class="field">
+          <label for="f-mood">Настроение <output id="o-mood" for="f-mood">7</output></label>
+          <input type="range" id="f-mood" name="mood" min="1" max="10" step="1" value="7" />
+          <div class="range-scale" aria-hidden="true"><span>плохо</span><span>отлично</span></div>
+        </div>
+
+        <div class="field">
+          <label for="f-energy">Энергия <output id="o-energy" for="f-energy">6</output></label>
+          <input type="range" id="f-energy" name="energy" min="1" max="10" step="1" value="6" />
+          <div class="range-scale" aria-hidden="true"><span>нет сил</span><span>полон сил</span></div>
+        </div>
+
+        <div class="field">
+          <label for="f-focus">Фокус <output id="o-focus" for="f-focus">6</output></label>
+          <input type="range" id="f-focus" name="focus" min="1" max="10" step="1" value="6" />
+          <div class="range-scale" aria-hidden="true"><span>туман</span><span>ясно</span></div>
+        </div>
+
+        <div class="field">
+          <label for="f-sleep">Сон, часов</label>
+          <input type="number" id="f-sleep" name="sleep" min="0" max="14" step="0.5" placeholder="7.5" />
+        </div>
+
+        <div class="field">
+          <label for="f-tags">Теги</label>
+          <input type="text" id="f-tags" name="tags" placeholder="спорт, работа, стресс" autocomplete="off" />
+          <div class="chips" id="tag-chips" aria-label="Быстрые теги"></div>
+        </div>
+
+        <div class="field">
+          <label for="f-note">Заметка</label>
+          <textarea id="f-note" name="note" rows="4" placeholder="Что повлияло на состояние? Мысли, события, телесные ощущения…"></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn primary" type="submit" id="save-btn">Сохранить запись</button>
+          <button class="btn ghost" type="button" id="reset-btn">Очистить</button>
+        </div>
+        <p class="hint">Данные хранятся локально в браузере (localStorage) и никуда не отправляются.</p>
+      </form>
+    </section>
+
+    <div class="column">
+      <section class="stats" aria-label="Сводка">
+        <article class="stat-card">
+          <span class="stat-label">Записей</span>
+          <strong class="stat-value" id="stat-total">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Серия дней подряд</span>
+          <strong class="stat-value" id="stat-streak">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Настроение, среднее</span>
+          <strong class="stat-value" id="stat-mood">—</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Сон, среднее</span>
+          <strong class="stat-value" id="stat-sleep">—</strong>
+        </article>
+      </section>
+
+      <section class="panel chart-panel" aria-labelledby="chart-title">
+        <div class="panel-head">
+          <h2 id="chart-title">Динамика</h2>
+          <div class="segmented" role="group" aria-label="Период графика">
+            <button type="button" data-range="7">7 дней</button>
+            <button type="button" data-range="14" class="is-active">14 дней</button>
+            <button type="button" data-range="30">30 дней</button>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="chart" role="img" aria-label="График настроения, энергии и фокуса"></canvas>
+          <p class="chart-empty" id="chart-empty" hidden>Пока нет данных для графика — добавьте первую запись.</p>
+        </div>
+        <ul class="legend">
+          <li><span class="dot mood"></span>Настроение</li>
+          <li><span class="dot energy"></span>Энергия</li>
+          <li><span class="dot focus"></span>Фокус</li>
+        </ul>
+      </section>
+
+      <section class="panel journal-panel" aria-labelledby="journal-title">
+        <div class="panel-head">
+          <h2 id="journal-title">Записи</h2>
+          <span class="count-badge" id="entries-count">0</span>
+        </div>
+        <div class="filters">
+          <input type="search" id="search" placeholder="Поиск по заметкам и тегам" aria-label="Поиск по записям" />
+          <select id="tag-filter" aria-label="Фильтр по тегу">
+            <option value="">Все теги</option>
+          </select>
+        </div>
+        <div id="entries" class="entries"></div>
+        <div id="empty-state" class="empty-state" hidden>
+          <p class="empty-emoji" aria-hidden="true">◍</p>
+          <p><strong>Записей пока нет.</strong><br />Отметьте состояние за сегодня — через неделю здесь появится динамика.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <span>Нейрожурнал · статичное приложение, работает офлайн</span>
+    <span id="storage-note"></span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
