@@ -35,6 +35,7 @@
       createdAt: now,
       updatedAt: now,
       settings: { ...DEFAULT_SETTINGS },
+      meta: {},
       children: [],
       subscriptions: [],
       sessions: [],
@@ -91,6 +92,7 @@
     next.sessions = Array.isArray(next.sessions) ? next.sessions : [];
     next.series = Array.isArray(next.series) ? next.series : [];
     next.legacy = { moodEntries: null, importedAt: null, ...(next.legacy || {}) };
+    next.meta = next.meta && typeof next.meta === "object" ? next.meta : {};
     next.schemaVersion = SCHEMA_VERSION;
 
     // Нормализация записей — чтобы старые данные не ломали новые экраны
@@ -104,16 +106,35 @@
 
   function normalizeChild(raw) {
     if (!raw || (!raw.firstName && !raw.name)) return null;
-    const [first, ...rest] = String(raw.firstName || raw.name || "").trim().split(/\s+/);
+
+    // Имя и фамилия задаются явно. Разбиение по пробелу — только для старых записей,
+    // где было одно поле name: «Степа 2» должно остаться именем целиком.
+    let firstName = String(raw.firstName || "").trim();
+    let lastName = String(raw.lastName || "").trim();
+    if (!firstName && raw.name) {
+      const parts = String(raw.name).trim().split(/\s+/);
+      firstName = parts[0] || "";
+      lastName = parts.slice(1).join(" ");
+    }
+    if (!firstName) return null;
+
+    const priceRaw = raw.price;
+    const price =
+      priceRaw === null || priceRaw === undefined || priceRaw === ""
+        ? null
+        : Number.isFinite(Number(priceRaw))
+          ? Number(priceRaw)
+          : null;
+
     return {
       id: raw.id || D.uid("ch"),
-      firstName: first || "",
-      lastName: raw.lastName || rest.join(" "),
+      firstName,
+      lastName,
       birthDate: D.isISO(raw.birthDate) ? raw.birthDate : "",
       parentName: raw.parentName || "",
       parentPhone: raw.parentPhone || "",
       startDate: D.isISO(raw.startDate) ? raw.startDate : "",
-      price: D.isNum(Number(raw.price)) && raw.price !== "" ? Number(raw.price) : null,
+      price,
       notes: raw.notes || "",
       archived: Boolean(raw.archived),
       createdAt: raw.createdAt || D.nowISO(),
@@ -283,6 +304,18 @@
 
   function rate() {
     return Number(db.settings.rate) || 400;
+  }
+
+  /* ── Служебные отметки базы ────────────────── */
+
+  function meta() {
+    return db.meta || {};
+  }
+
+  function updateMeta(patch) {
+    db.meta = { ...(db.meta || {}), ...patch };
+    writeDb();
+    return db.meta;
   }
 
   /* ── Дети ──────────────────────────────────── */
@@ -817,6 +850,8 @@
     rate,
     settings,
     updateSettings,
+    meta,
+    updateMeta,
     listChildren,
     getChild,
     childName,

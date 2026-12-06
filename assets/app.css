@@ -4,28 +4,28 @@
    ───────────────────────────────────────────── */
 
 :root {
-  /* Фон и поверхности */
-  --bg: #f6f4f1;
-  --bg-soft: #f1eeea;
+  /* Фон и поверхности — прохладные, под лавандовый логотип */
+  --bg: #f6f5fa;
+  --bg-soft: #f1f0f7;
   --surface: #ffffff;
-  --surface-2: #fbfaf8;
-  --surface-3: #f4f2ee;
+  --surface-2: #faf9fd;
+  --surface-3: #f3f2f8;
 
   /* Текст */
-  --ink: #2b2825;
-  --ink-2: #55504a;
-  --muted: #8d867e;
-  --muted-2: #a9a29a;
+  --ink: #2a2933;
+  --ink-2: #54525f;
+  --muted: #8b8895;
+  --muted-2: #a8a5b2;
 
   /* Линии */
-  --line: #eae5df;
-  --line-strong: #ded7cf;
+  --line: #e9e7f1;
+  --line-strong: #dddaea;
 
-  /* Акцент: спокойный шалфейный */
-  --accent: #6d8f86;
-  --accent-deep: #4f6d65;
-  --accent-soft: #eaf1ef;
-  --accent-ring: rgba(109, 143, 134, 0.18);
+  /* Акцент: спокойный индиго-лавандовый */
+  --accent: #6f74c8;
+  --accent-deep: #4f55a3;
+  --accent-soft: #eeeffb;
+  --accent-ring: rgba(111, 116, 200, 0.18);
 
   /* Статусы */
   --st-blue: #7f9dc0;
@@ -108,23 +108,15 @@ a { color: var(--accent-deep); }
   color: inherit;
 }
 
-.brand__mark {
-  width: 36px; height: 36px;
-  border-radius: 50%;
+.brand__logo {
+  width: 44px;
+  height: auto;
   flex: 0 0 auto;
-  background:
-    radial-gradient(circle at 34% 30%, #fff 0 10%, transparent 11%),
-    radial-gradient(circle at 50% 50%, var(--accent) 0 32%, transparent 33%),
-    radial-gradient(circle at 50% 50%, var(--accent-soft) 0 100%);
-  border: 1px solid var(--line-strong);
-  position: relative;
+  display: block;
+  filter: drop-shadow(0 2px 6px rgba(111, 116, 200, 0.18));
 }
-.brand__mark::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 1px solid rgba(109, 143, 134, 0.25);
+.brand__logo--sm {
+  width: 28px;
 }
 
 .brand__name {
@@ -197,7 +189,7 @@ a { color: var(--accent-deep); }
   gap: 12px;
   padding: 12px 16px;
   padding-top: calc(12px + env(safe-area-inset-top));
-  background: rgba(246, 244, 241, 0.92);
+  background: rgba(246, 245, 250, 0.92);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);
 }

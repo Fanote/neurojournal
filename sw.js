@@ -1,17 +1,20 @@
 /* НейроЖурнал — service worker: офлайн-работа и кеш оболочки */
 // При изменении файлов приложения увеличивайте версию — старый кеш удалится
-const CACHE_VERSION = "nj-v1.2.0";
+const CACHE_VERSION = "nj-v1.3.0";
 const SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./assets/app.css",
+  "./assets/brand/logo.png",
   "./assets/icons/icon-32.png",
   "./assets/icons/icon-180.png",
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",
   "./js/domain.js",
   "./js/store.js",
+  "./js/data/schedule.js",
+  "./js/seed.js",
   "./js/ui.js",
   "./js/app.js",
   "./js/views/forms.js",

@@ -146,16 +146,31 @@
 
   function boot() {
     store.init();
+
+    // Первый запуск: заполняем реальное расписание специалиста
+    let seeded = null;
+    if (root.NJ.seed && root.NJ.seed.needed()) {
+      try {
+        seeded = root.NJ.seed.apply();
+      } catch (err) {
+        console.error("Не удалось заполнить расписание", err);
+      }
+    }
     store.generateAllSeries();
 
     window.addEventListener("hashchange", render);
 
     // Тема статус-бара на iOS
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute("content", "#f6f4f1");
+    if (metaTheme) metaTheme.setAttribute("content", "#f6f5fa");
 
     if (!location.hash) location.replace("#/home");
     render();
+
+    if (seeded && seeded.childrenTotal) {
+      const n = seeded.childrenTotal;
+      U.toast(`Расписание загружено: ${n} ${D.plural(n, ["ребёнок", "ребёнка", "детей"])}, ${seeded.sessionsPerWeek} занятий в неделю`);
+    }
   }
 
   root.NJ.app = app;

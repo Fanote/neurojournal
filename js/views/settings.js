@@ -33,8 +33,41 @@
     const standalone =
       window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
 
+    const scheduleMeta = (store.meta() || {}).schedule;
+
+    const scheduleCard = `
+        <div class="card">
+          <div class="card__head">
+            <span class="card__title">Расписание недели</span>
+            ${scheduleMeta ? `<a class="card__link" href="#/calendar?view=week&date=${scheduleMeta.startDate}">Открыть неделю →</a>` : ""}
+          </div>
+          ${
+            scheduleMeta
+              ? `<div class="kv">
+                  <div class="kv__item"><div class="kv__label">Загружено с</div><div class="kv__value">${D.formatDateNumeric(scheduleMeta.startDate)}</div></div>
+                  <div class="kv__item"><div class="kv__label">Детей в расписании</div><div class="kv__value">${scheduleMeta.children}</div></div>
+                  <div class="kv__item"><div class="kv__label">Занятий в неделю</div><div class="kv__value">${scheduleMeta.sessionsPerWeek}</div></div>
+                  <div class="kv__item"><div class="kv__label">Сетка</div><div class="kv__value">шаг 45 мин · занятие 40 мин</div></div>
+                </div>
+                <p class="muted tiny" style="margin-top:10px">
+                  Занятия повторяются еженедельно. Списание из абонемента и заработок появляются только после того,
+                  как занятие проведено, отменено поздно или отмечено неявкой.
+                </p>
+                <div class="row" style="gap:8px;margin-top:12px">
+                  <a class="btn btn--soft btn--sm" href="#/calendar?view=week&date=${scheduleMeta.startDate}">${U.icon("calendar", 15)}Открыть рабочую неделю</a>
+                  <a class="btn btn--ghost btn--sm" href="#/children">Все дети</a>
+                </div>`
+              : `<p class="muted small" style="margin-bottom:10px">
+                  Расписание ещё не загружено. Шаблон: 5 рабочих дней, 23 ребёнка, 46 занятий в неделю,
+                  каждый ребёнок — отдельная карточка.
+                </p>
+                <button type="button" class="btn btn--primary btn--sm" data-seed>${U.icon("sparkle", 15)}Заполнить расписанием</button>`
+          }
+        </div>`;
+
     const html = `
       <div class="stack">
+        ${scheduleCard}
         <div class="card">
           <div class="card__head"><span class="card__title">Параметры практики</span></div>
           <div class="form-grid form-grid--3">
@@ -140,6 +173,7 @@
           "before-import": "перед импортом",
           "before-restore": "перед восстановлением",
           "before-clear": "перед очисткой",
+          "after-seed": "после заполнения",
           auto: "авто",
         }[reason] || reason
       );
@@ -150,6 +184,26 @@
       subtitle: "Параметры практики, резервные копии, установка",
       html,
       mount(el) {
+        const seedBtn = el.querySelector("[data-seed]");
+        if (seedBtn) {
+          seedBtn.addEventListener("click", async () => {
+            const ok = await U.confirm({
+              title: "Заполнить расписание?",
+              message:
+                "Создадутся карточки детей и еженедельные занятия по шаблону. История посещений не добавляется, списаний и начислений не будет.",
+              confirmLabel: "Заполнить",
+            });
+            if (!ok) return;
+            const res = root.NJ.seed.apply();
+            if (res && !res.skipped) {
+              U.toast(`Готово: ${res.childrenTotal} детей, ${res.sessionsPerWeek} занятий в неделю`);
+            } else {
+              U.toast("Расписание уже загружено");
+            }
+            root.NJ.app.refresh();
+          });
+        }
+
         el.querySelector("[data-save-settings]").addEventListener("click", () => {
           const patch = {};
           el.querySelectorAll("[data-set]").forEach((input) => {
