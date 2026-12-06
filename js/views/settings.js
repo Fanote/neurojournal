@@ -7,6 +7,149 @@
   const D = root.NJ.domain;
   const store = root.NJ.store;
   const U = root.NJ.ui;
+  const drive = root.NJ.drive;
+
+  /* ── Google Диск: диалоги ──────────────────── */
+
+  function askPassphrase(mode) {
+    const isBackup = mode === "backup";
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        resolve(value);
+      };
+
+      const body = `
+        <p class="muted small">
+          ${
+            isBackup
+              ? "Копия шифруется этим паролем прямо в браузере. В Google Диск уйдёт нечитаемый файл. Пароль нигде не сохраняется — без него копию не открыть."
+              : "Введите пароль, которым была зашифрована копия."
+          }
+        </p>
+        <label class="field">
+          <span class="field__label">Пароль</span>
+          <input class="input" type="password" data-pass autocomplete="new-password" placeholder="Не короче 6 символов" />
+        </label>
+        ${
+          isBackup
+            ? `<label class="field">
+                <span class="field__label">Повторите пароль</span>
+                <input class="input" type="password" data-pass2 autocomplete="new-password" />
+              </label>`
+            : ""
+        }
+        <p class="field__error" data-pass-error hidden></p>`;
+
+      const modal = U.modal({
+        title: isBackup ? "Пароль для копии" : "Пароль от копии",
+        subtitle: isBackup ? "Придумайте надёжный пароль и сохраните его" : "Шифрование AES-256",
+        body,
+        size: "sm",
+        onClose: () => finish(null),
+        actions: [
+          { label: "Отмена", variant: "ghost", onClick: ({ close }) => { finish(null); close(); } },
+          {
+            label: isBackup ? "Зашифровать и сохранить" : "Открыть",
+            variant: "primary",
+            onClick: ({ close }) => {
+              const pass = modal.body.querySelector("[data-pass]").value;
+              const errorEl = modal.body.querySelector("[data-pass-error]");
+              if (!pass || pass.length < 6) {
+                errorEl.textContent = "Пароль должен быть не короче 6 символов";
+                errorEl.hidden = false;
+                return;
+              }
+              if (isBackup) {
+                const pass2 = modal.body.querySelector("[data-pass2]").value;
+                if (pass !== pass2) {
+                  errorEl.textContent = "Пароли не совпадают";
+                  errorEl.hidden = false;
+                  return;
+                }
+              }
+              finish(pass);
+              close();
+            },
+          },
+        ],
+      });
+
+      modal.body.querySelector("[data-pass]").focus();
+    });
+  }
+
+  function showDriveHelp() {
+    U.modal({
+      title: "Как получить OAuth Client ID",
+      subtitle: "Разово, ~7 минут, бесплатно",
+      size: "lg",
+      body: `
+        <ol class="muted small" style="margin:0;padding-left:18px;display:grid;gap:8px">
+          <li>Откройте <a href="https://console.cloud.google.com" target="_blank" rel="noopener">console.cloud.google.com</a> и создайте проект — название любое, например «НейроЖурнал».</li>
+          <li>Меню → <strong>APIs &amp; Services → Library</strong> → найдите <strong>Google Drive API</strong> → <strong>Enable</strong>.</li>
+          <li>Меню → <strong>OAuth consent screen</strong>: тип <strong>External</strong>, название и e-mail. В блоке <strong>Test users</strong> добавьте свой Google-адрес.</li>
+          <li>Меню → <strong>Credentials → Create credentials → OAuth client ID</strong>, тип <strong>Web application</strong>.</li>
+          <li>В <strong>Authorized JavaScript origins</strong> добавьте:<br />
+            <code>https://fanote.github.io</code><br />
+            <code>http://localhost:8000</code> — по желанию, для локальных проверок.
+          </li>
+          <li>Скопируйте <strong>Client ID</strong> (заканчивается на <code>.apps.googleusercontent.com</code>) и вставьте в поле на этой странице.</li>
+        </ol>
+        <div class="banner banner--info" style="margin-top:4px">${U.icon("info", 18)}<div>
+          Google покажет предупреждение «Приложение не проверено» — это нормально для личного использования:
+          нажмите «Дополнительно» → «Перейти к НейроЖурналу». Доступ запрашивается только к файлам,
+          которые приложение создаёт само (<code>drive.file</code>), а не ко всему Диску.
+        </div></div>`,
+      actions: [{ label: "Понятно", variant: "primary", onClick: ({ close }) => close() }],
+    });
+  }
+
+  function openBackupList(backups) {
+    const rows = backups
+      .map(
+        (b) => `<div class="list-item">
+          <span class="list-item__main">
+            <span class="list-item__title" style="font-size:13.5px">${U.esc(b.name)}</span>
+            <span class="list-item__sub">${new Date(b.createdAt).toLocaleString("ru-RU")} · ${Math.round(b.size / 1024)} КБ</span>
+          </span>
+          <button type="button" class="btn btn--soft btn--sm" data-restore-drive="${b.id}">Восстановить</button>
+        </div>`,
+      )
+      .join("");
+
+    const modal = U.modal({
+      title: "Копии на Google Диске",
+      subtitle: `${backups.length} ${D.plural(backups.length, ["файл", "файла", "файлов"])}`,
+      body: `<div class="stack" style="gap:8px">${rows}</div>`,
+      size: "md",
+      actions: [{ label: "Закрыть", variant: "ghost", onClick: ({ close }) => close() }],
+    });
+
+    modal.body.querySelectorAll("[data-restore-drive]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const pass = await askPassphrase("restore");
+        if (!pass) return;
+        const ok = await U.confirm({
+          title: "Заменить данные копией?",
+          message: "Текущая база будет заменена содержимым файла. Перед заменой автоматически создаётся локальная резервная копия.",
+          confirmLabel: "Восстановить",
+          tone: "danger",
+        });
+        if (!ok) return;
+        try {
+          modal.close();
+          const stats = await drive.restore(btn.dataset.restoreDrive, pass);
+          U.toast(`Восстановлено: ${stats.children} детей, ${stats.sessions} занятий`);
+          root.NJ.app.refresh();
+        } catch (err) {
+          U.toast(err.message, { tone: "danger" });
+        }
+      });
+    });
+  }
 
   function download(filename, text, type) {
     const blob = new Blob([text], { type: type || "application/json" });
@@ -63,6 +206,48 @@
                 </p>
                 <button type="button" class="btn btn--primary btn--sm" data-seed>${U.icon("sparkle", 15)}Заполнить расписанием</button>`
           }
+        </div>`;
+
+    const driveConfigured = drive && drive.configured();
+    const driveConnected = driveConfigured && drive.connected();
+    const lastDrive = drive ? drive.lastBackupAt() : null;
+
+    const driveCard = `
+        <div class="card">
+          <div class="card__head">
+            <span class="card__title">Google Диск</span>
+            ${
+              driveConfigured
+                ? `<span class="badge badge--${driveConnected ? "green" : "grey"}">${driveConnected ? "подключён" : "не подключён"}</span>`
+                : `<span class="badge badge--plain">нужна настройка</span>`
+            }
+          </div>
+          <p class="muted small" style="margin-bottom:12px">
+            Копии шифруются паролем прямо в браузере и лежат в папке «НейроЖурнал» на твоём Диске.
+            Приложение видит только файлы, которые создало само, — не весь Диск.
+          </p>
+          <label class="field">
+            <span class="field__label">OAuth Client ID</span>
+            <input class="input" type="text" data-drive-client value="${U.esc(drive ? drive.clientId() : "")}"
+              placeholder="000000000000-xxxxxxxx.apps.googleusercontent.com" autocomplete="off" spellcheck="false" />
+          </label>
+          <div class="row" style="gap:8px;margin-top:10px">
+            <button type="button" class="btn btn--soft btn--sm" data-drive-save-client>Сохранить ID</button>
+            <button type="button" class="btn btn--ghost btn--sm" data-drive-help>Как получить →</button>
+          </div>
+          <hr class="hr" style="margin:14px 0" />
+          <div class="row" style="gap:8px">
+            <button type="button" class="btn btn--primary btn--sm" data-drive-backup ${driveConfigured ? "" : "disabled"}>
+              ${U.icon("upload", 15)}Сохранить копию
+            </button>
+            <button type="button" class="btn btn--soft btn--sm" data-drive-restore ${driveConfigured ? "" : "disabled"}>
+              ${U.icon("download", 15)}Восстановить
+            </button>
+            ${driveConnected ? `<button type="button" class="btn btn--ghost btn--sm" data-drive-disconnect>Отключить</button>` : ""}
+          </div>
+          <p class="muted tiny" style="margin-top:10px">
+            ${lastDrive ? `Последняя копия: ${new Date(lastDrive).toLocaleString("ru-RU")}` : "Копий в Диске ещё не было"}
+          </p>
         </div>`;
 
     const html = `
@@ -140,6 +325,8 @@
           </div>
         </div>
 
+        ${driveCard}
+
         <div class="card">
           <div class="card__head"><span class="card__title">Установка на телефон</span></div>
           ${
@@ -184,6 +371,68 @@
       subtitle: "Параметры практики, резервные копии, установка",
       html,
       mount(el) {
+        /* ── Google Диск ───────────────────────── */
+        const helpBtn = el.querySelector("[data-drive-help]");
+        if (helpBtn) helpBtn.addEventListener("click", showDriveHelp);
+        if (drive && drive.preload) drive.preload();
+
+        const saveClientBtn = el.querySelector("[data-drive-save-client]");
+        if (saveClientBtn) {
+          saveClientBtn.addEventListener("click", () => {
+            const value = el.querySelector("[data-drive-client]").value.trim();
+            if (value && !/\.apps\.googleusercontent\.com$/i.test(value)) {
+              U.toast("Client ID заканчивается на .apps.googleusercontent.com", { tone: "warn" });
+              return;
+            }
+            drive.setClientId(value);
+            U.toast(value ? "Client ID сохранён" : "Client ID удалён");
+            root.NJ.app.refresh();
+          });
+        }
+
+        const backupBtn = el.querySelector("[data-drive-backup]");
+        if (backupBtn) {
+          backupBtn.addEventListener("click", async () => {
+            try {
+              if (!drive.connected()) await drive.connect();
+              const pass = await askPassphrase("backup");
+              if (!pass) return;
+              U.toast("Шифрую и сохраняю на Диск…");
+              const saved = await drive.save(pass);
+              U.toast(`Копия сохранена: ${saved.name}`);
+              root.NJ.app.refresh();
+            } catch (err) {
+              U.toast(err.message, { tone: "danger" });
+            }
+          });
+        }
+
+        const restoreBtn = el.querySelector("[data-drive-restore]");
+        if (restoreBtn) {
+          restoreBtn.addEventListener("click", async () => {
+            try {
+              if (!drive.connected()) await drive.connect();
+              const list = await drive.listBackups();
+              if (!list.length) {
+                U.toast("На Диске пока нет копий", { tone: "warn" });
+                return;
+              }
+              openBackupList(list);
+            } catch (err) {
+              U.toast(err.message, { tone: "danger" });
+            }
+          });
+        }
+
+        const disconnectBtn = el.querySelector("[data-drive-disconnect]");
+        if (disconnectBtn) {
+          disconnectBtn.addEventListener("click", () => {
+            drive.disconnect();
+            U.toast("Google Диск отключён");
+            root.NJ.app.refresh();
+          });
+        }
+
         const seedBtn = el.querySelector("[data-seed]");
         if (seedBtn) {
           seedBtn.addEventListener("click", async () => {
